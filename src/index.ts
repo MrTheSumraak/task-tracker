@@ -1,27 +1,31 @@
 import express from 'express';
-import { PORT } from './config.js';
+import { PORT, ADMIN_PASSWORD, ADMIN_LOGIN } from './config.js';
 import { cardsRouter } from './routers/cards.router.js';
+import { createTables } from './dataBase/create-tables.js';
+import expressBasicAuth from 'express-basic-auth';
 
-const server = express();
-server.use(express.json());
 
-server.get('/api/health', (req, res) => {
-    res.send({ status: '200', timestamp: new Date().toISOString() })
-});
+const run = async () => {
+    await createTables();
 
-server.use('/api/cards', cardsRouter);
+    const server = express();
+    server.use(expressBasicAuth({
+        users: { [ADMIN_PASSWORD]: ADMIN_LOGIN },
+        challenge: true
+    }))
+    server.use(express.json());
+    
+    server.get('/api/health', (req, res) => {
+        res.send({ status: '200', timestamp: new Date().toISOString() })
+    });
 
-// server.get('/api/cards', (req, res) => {
-// });
-// server.get('/api/cards/:id', (req, res) => {
-// });
-// server.post('/api/cards', (req, res) => {
-// });
-// server.put('/api/cards/:id', (req, res) => {
-// });
-// server.delete('/api/cards/:id', (req, res) => {
-// });
+    server.use('/api/cards', cardsRouter);
 
-server.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    server.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+    })
+}
+
+run().catch((err) => {
+    console.error('Error starting the server:', err);
 })
